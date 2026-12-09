@@ -668,7 +668,7 @@ export function getAllProjects(): Project[] {
       //not a RokuCommunity repo (maintained by markwpearce), released by hand via `release-it`
       name: 'brighterscript-jsdocs-plugin',
       projectType: 'npm',
-      usesRokuCommunityWorkflows: false,
+      usesRokuCommunityWorkflows: true,
       repository: {
         owner: 'markwpearce',
         repository: 'brighterscript-jsdocs-plugin'
