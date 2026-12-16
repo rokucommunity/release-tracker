@@ -2,7 +2,14 @@
 	import { Octokit, type RestEndpointMethodTypes } from '@octokit/rest';
 	import { throttling } from '@octokit/plugin-throttling';
 	import { type Project, getAllProjects } from './projects';
-	import { createClassFactory, getRequiredLookup, resolveTargetDependencyVersion, sleep } from './util';
+	import {
+		createClassFactory,
+		dependencyTriggersRelease,
+		getRequiredLookup,
+		isDevOnlyDependency,
+		resolveTargetDependencyVersion,
+		sleep
+	} from './util';
 	import { http } from './http';
 	import * as localforage from 'localforage';
 	import { tick } from 'svelte';
@@ -670,6 +677,8 @@
 		//now update the dependencies
 		for (const dependency of project.dependencies) {
 			dependency.versionFromLatestRelease = tagPackageLockJson?.packages?.[`node_modules/${dependency.name}`]?.version;
+			//the tip of the release line is what the next release will ship, so classify from there
+			dependency.devOnly = isDevOnlyDependency(packageLockJson, dependency.name);
 		}
 
 		//if this project has unreleased (non-chore) commits, check whether a release is already in progress.
@@ -746,7 +755,8 @@
 
 	function computeProjectNeedsUpdate(project: Project) {
 		// Compute whether an update is required
-		const hasOutdatedDependencies = !project.dependencies.every((dep) => {
+		//dev-only dependencies don't ship, so bumping one doesn't change what a release delivers
+		const hasOutdatedDependencies = !project.dependencies.filter(dependencyTriggersRelease).every((dep) => {
 			//compare against the version we'd actually bump to. Fall back to the tip of the dependency's
 			//release line when no target has resolved yet (i.e. the dependency hasn't hydrated), which keeps
 			//the original behavior of treating an unknown dependency version as "not outdated".
@@ -1148,7 +1158,11 @@
 					{@const isExpanded = expandedDependencyChanges[panelKey] ?? false}
 					{@const cacheKey = dProject && dependency.versionFromLatestRelease && targetVersion ? getDependencyCommitsCacheKey(dProject, dependency.versionFromLatestRelease, targetVersion) : null}
 					{@const depCommits = cacheKey ? dependencyChangesCache[cacheKey] : undefined}
-					<li class={[{ 'dep-old': dependencyVersionIsDifferent }]}>
+					{@const triggersRelease = dependencyTriggersRelease(dependency)}
+					<li
+						class={[{ 'dep-old': dependencyVersionIsDifferent && triggersRelease, 'dep-dev': !triggersRelease }]}
+						title={triggersRelease ? undefined : 'Dev dependency: not shipped, so a newer version does not require a release'}
+					>
 						<div class="dependency-container">
 							<a
 								target="_blank"
@@ -1831,6 +1845,11 @@
 	.dep-old::marker,
 	.dep-old > .dependency-container a {
 		color: #fd7e14 !important;
+	}
+
+	/* dev-only dependencies never require a release, so keep them muted even when outdated */
+	.dep-dev {
+		opacity: 0.6;
 	}
 
 	/* Style for whenever a dependency is up to date in the trunk (but that project has not yet released with that change) */

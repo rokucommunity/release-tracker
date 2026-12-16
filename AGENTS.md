@@ -23,7 +23,7 @@ Single-page app with all UI in one Svelte component (`src/App.svelte`). No routi
 ## Key Concepts
 
 - **Release lines**: Projects are grouped by release line (e.g., "mainline" on `master`, "bsc-v1" on `v1` branch). A project can exist in multiple release lines.
-- **Update detection**: A project needs an update if it has unreleased non-chore commits OR any dependency's latest version doesn't match the version used in the project's last release.
+- **Update detection**: A project needs an update if it has unreleased non-chore commits OR any dependency's latest version doesn't match the version used in the project's last release. Dependencies declared only as `devDependencies` (detected from the release line's `package-lock.json`) don't ship, so they're shown muted and never trigger a release; set `ships: true`/`false` on a dependency in `projects.ts` to override.
 - **Hydration**: On load, all projects are hydrated in parallel by fetching branch-tip and tag package-lock.json files, then comparing commits via `octokit.rest.repos.compareCommits`.
 
 ## Configuration Notes

@@ -60,6 +60,17 @@ export interface Project {
      * would be a downgrade is never taken). See `resolveTargetDependencyVersion`.
      */
     targetVersion?: string;
+    /**
+     * Detected from the project's package-lock.json: is this only a devDependency? Dev dependencies don't
+     * ship, so an outdated one is shown but doesn't mark the project as needing a release.
+     */
+    devOnly?: boolean;
+    /**
+     * Override for `devOnly`. Set `true` for a dev dependency whose bump changes the published output (i.e. a
+     * compiler that produces the shipped files), or `false` for a runtime dependency that should never
+     * trigger a release on its own.
+     */
+    ships?: boolean;
   }>;
 
   /**

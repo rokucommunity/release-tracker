@@ -137,6 +137,28 @@ export function resolveTargetDependencyVersion(options: {
   return target;
 }
 
+/**
+ * Is `name` declared only as a devDependency of the project that owns this package-lock.json?
+ * Dev dependencies don't ship to consumers, so bumping one doesn't change what a release delivers.
+ * Returns `false` when the package isn't declared at the root at all (i.e. an npm alias) so we err on
+ * the side of treating it as shipped.
+ */
+export function isDevOnlyDependency(packageLockJson: any, name: string): boolean {
+  const root = packageLockJson?.packages?.[''];
+  if (!root?.devDependencies?.[name]) {
+    return false;
+  }
+  return !root.dependencies?.[name] && !root.peerDependencies?.[name] && !root.optionalDependencies?.[name];
+}
+
+/**
+ * Should an outdated version of this dependency mark its project as needing a release?
+ * An explicit `ships` setting wins; otherwise dev-only dependencies don't count.
+ */
+export function dependencyTriggersRelease(dependency: { ships?: boolean; devOnly?: boolean }): boolean {
+  return dependency.ships ?? !dependency.devOnly;
+}
+
 export function createClassFactory(classes: string[]) {
   let map = new Map<string, string>();
   return function (key: string) {
