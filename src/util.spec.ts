@@ -1,6 +1,51 @@
 import { describe, it } from 'vitest';
 import { expect } from 'chai';
-import { getLatestPrereleaseVersion, getRequiredLookup, resolveTargetDependencyVersion } from './util';
+import {
+    dependencyTriggersRelease,
+    getLatestPrereleaseVersion,
+    getRequiredLookup,
+    isDevOnlyDependency,
+    resolveTargetDependencyVersion
+} from './util';
+
+describe('isDevOnlyDependency', () => {
+    const lock = {
+        packages: {
+            '': {
+                dependencies: { 'roku-deploy': '^3.0.0' },
+                devDependencies: { 'brighterscript': '^0.73.0', 'roku-deploy': '^3.0.0', 'ropm': '^0.11.0' },
+                peerDependencies: { 'ropm': '^0.11.0' }
+            }
+        }
+    };
+
+    it('is true for a package declared only in devDependencies', () => {
+        expect(isDevOnlyDependency(lock, 'brighterscript')).to.be.true;
+    });
+
+    it('is false when the package is also a runtime or peer dependency', () => {
+        expect(isDevOnlyDependency(lock, 'roku-deploy')).to.be.false;
+        expect(isDevOnlyDependency(lock, 'ropm')).to.be.false;
+    });
+
+    it('is false when the package is not declared at the root (i.e. an npm alias) or the lock is missing', () => {
+        expect(isDevOnlyDependency(lock, '@rokucommunity/promises')).to.be.false;
+        expect(isDevOnlyDependency(undefined, 'brighterscript')).to.be.false;
+    });
+});
+
+describe('dependencyTriggersRelease', () => {
+    it('ignores dev-only dependencies by default', () => {
+        expect(dependencyTriggersRelease({ devOnly: true })).to.be.false;
+        expect(dependencyTriggersRelease({ devOnly: false })).to.be.true;
+        expect(dependencyTriggersRelease({})).to.be.true;
+    });
+
+    it('lets an explicit `ships` override the detection', () => {
+        expect(dependencyTriggersRelease({ devOnly: true, ships: true })).to.be.true;
+        expect(dependencyTriggersRelease({ devOnly: false, ships: false })).to.be.false;
+    });
+});
 
 describe('getLatestPrereleaseVersion', () => {
     const rokuDeployVersions = [
